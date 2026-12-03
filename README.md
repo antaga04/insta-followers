@@ -7,6 +7,8 @@
 - No server. This is a static site: HTML, CSS and JavaScript files, nothing else.
 - No tracking. No analytics, cookies, ads, or third-party scripts or fonts.
 
+Available in **English** and **Spanish** (`/` and `/es/`), with **system, light and dark** themes.
+
 > Not affiliated with, endorsed by, or connected to Instagram or Meta.
 
 ---
@@ -46,8 +48,17 @@ The site also has an illustrated step-by-step guide, plus a **"Try it with sampl
 | **Overview** | Followers, following, mutuals, fans, ratio, and follows gained per month |
 | **Browse** | Every group (doesn't follow back, fans, mutuals, pending requests, close friends…), with filters, sorting, *Copy usernames* and *Download CSV* |
 | **Candidates** | Everyone you follow, scored 0–100 by how safe they are to unfollow, with the reasons |
-| **Cleaning** | A checklist: open a profile, unfollow it in the app, tick it here. Your progress is remembered |
+| **Unfollow** | A checklist: open a profile, unfollow it, tick it here. Your progress is remembered |
 | **Compare** | Compare with an older export or a saved snapshot to see who unfollowed you |
+
+### The quick way to unfollow people who don't follow you back
+
+1. Log in to **instagram.com in the same browser** you're using for this site (another tab is fine).
+2. Open the **Unfollow** tab. It starts on the "don't follow me back" list.
+3. Click a username or **Open profile**. It goes straight to that profile, so there's no searching.
+4. Press **Following → Unfollow**, close the tab, and tick **Unfollowed** here.
+
+On a phone, the profile links open the Instagram app directly. Go at a steady pace: Instagram may briefly block unfollowing ("Try again later") if you do hundreds in a short time. Your progress here is saved, so you can take a break.
 
 ---
 
@@ -67,6 +78,7 @@ The claims above are built to be verifiable, not just promised.
 | [`src/lib/insta.ts`](src/lib/insta.ts) | All the analysis: parsing, groups, filters, scoring, comparing. Pure functions |
 | [`src/lib/store.ts`](src/lib/store.ts) | The **only** persistence: `localStorage` in your browser |
 | [`src/components/app/`](src/components/app) | The React interface |
+| [`src/i18n/`](src/i18n) | English and Spanish text |
 | [`astro.config.mjs`](astro.config.mjs), [`vercel.json`](vercel.json) | The Content-Security-Policy and security headers |
 
 ### What is stored, and where
@@ -77,6 +89,7 @@ Two things are saved, and only if you use those features. Both live in your brow
 
 - **Marks**: "unfollowed" / "keep" ticks, follower counts you type in yourself, and notes to self (key `insta-followers:notes:v1`).
 - **Snapshots**: lists of usernames and follow dates, saved when you press *Save snapshot* (key `insta-followers:snapshots:v1`).
+- **Preferences**: your theme and language choice (keys `insta-followers:theme`, `insta-followers:lang`).
 
 You can download both as files, and wipe both with **Forget everything** at the bottom of the page.
 
@@ -86,7 +99,9 @@ You can download both as files, and wipe both with **Forget everything** at the 
 - Contact Instagram or look up any account, so there's nothing that could get your account flagged
 - Follow or unfollow anyone. That's always your own click in the app
 
-**Dependencies at runtime:** React and Astro's small island loader. No other runtime packages.
+**Dependencies at runtime:** React, Astro's small island loader, and [lucide-react](https://lucide.dev) icons (plain SVG). The Inter font is bundled with the site, so there are no font requests to Google or anyone else.
+
+There is deliberately no big UI component kit. Most of them inject styles at runtime, which the strict Content-Security-Policy would block, and every extra dependency is more code to audit. The styling is one hand-written stylesheet, [`src/styles/global.css`](src/styles/global.css).
 
 ---
 
@@ -120,7 +135,16 @@ Don't turn on Vercel Web Analytics or Speed Insights. They would contradict the 
 - The official export, JSON format, as a `.zip` (one or several parts, ZIP64 included) or as an unzipped folder
 - The official export in HTML format, unzipped: usernames only, no dates
 - `followers.html` / `following.html` saved from instagram.com's followers dialogs: usernames only
-- Marks files (`.insta-notes.json`) and snapshot files from the earlier Python CLI version of this tool, imported from the Cleaning and Compare tabs
+- Marks files (`.insta-notes.json`) and snapshot files from the earlier Python CLI version of this tool, imported from the Unfollow and Compare tabs
+
+### Translations
+
+All text lives in [`src/i18n/en.ts`](src/i18n/en.ts) and [`src/i18n/es.ts`](src/i18n/es.ts). TypeScript checks that both have the same keys.
+On the English home page, a browser set to Spanish is sent to `/es/` unless the visitor has already picked a language. Switching language while your data is open doesn't reload the page, so your data stays loaded.
+
+### License
+
+[MIT](LICENSE)
 
 ### Notes and limits
 
