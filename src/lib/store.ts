@@ -7,13 +7,18 @@
  *  - snapshots: lists of usernames + follow dates, saved when you press
  *               "Save snapshot", so a later export can be compared to it.
  *
+ *  - prefs:     your theme (system/light/dark) and language choice.
+ *
  * Your export itself is never stored - close the tab and it is gone.
- * "Forget everything" on the page wipes both keys below.
+ * "Forget everything" on the page wipes all of the keys below.
  */
 import { parseCount, type Notes, type Note, type Snapshot } from './insta.ts';
 
 const NOTES_KEY = 'insta-followers:notes:v1';
 const SNAPS_KEY = 'insta-followers:snapshots:v1';
+/** Display preferences (theme, language) - also only in your browser. */
+export const THEME_KEY = 'insta-followers:theme';
+export const LANG_KEY = 'insta-followers:lang';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -24,14 +29,14 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJson(key: string, value: unknown): string | null {
+export type StorageError = 'quota' | 'blocked';
+
+function writeJson(key: string, value: unknown): StorageError | null {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return null;
   } catch (e) {
-    return e instanceof DOMException && e.name === 'QuotaExceededError'
-      ? 'Your browser storage is full. Download your snapshots and delete some old ones.'
-      : 'Could not save in this browser (private mode or storage blocked). Use the download buttons to keep a copy.';
+    return e instanceof DOMException && e.name === 'QuotaExceededError' ? 'quota' : 'blocked';
   }
 }
 
@@ -119,8 +124,7 @@ export const saveSnapshots = (snaps: Snapshot[]) => writeJson(SNAPS_KEY, snaps);
 
 export function forgetEverything() {
   try {
-    localStorage.removeItem(NOTES_KEY);
-    localStorage.removeItem(SNAPS_KEY);
+    for (const k of [NOTES_KEY, SNAPS_KEY, THEME_KEY, LANG_KEY]) localStorage.removeItem(k);
   } catch { /* storage blocked - nothing was saved anyway */ }
 }
 

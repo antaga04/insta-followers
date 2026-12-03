@@ -32,7 +32,7 @@ for (const zipName of ['export-deflate.zip', 'export-stored.zip']) {
     const cand = cleanupRows(g, {});
     const dave = cand.find((r) => r.username === 'dave')!;
     assert.equal(dave.score, 90); // no follow-back + never interacted + followed > 1y ago
-    assert.match(dave.reason!, /never interacted/);
+    assert.ok(dave.reasons!.some((r) => r.code === 'never-interacted'));
   });
 }
 
@@ -45,7 +45,7 @@ test('reads follower lists saved as HTML', async () => {
   const g = await buildGraph(src);
   assert.equal(g.kind, 'html');
   assert.deepEqual(selectRows(g, {}, 'non-followers').map((r) => r.username), ['cy']);
-  assert.equal(cleanupRows(g, {})[0].reason?.includes('never interacted'), false, 'no fake engagement signal');
+  assert.ok(!cleanupRows(g, {})[0].reasons!.some((r) => r.code === 'never-interacted'), 'no fake engagement signal');
 });
 
 test('filters, statuses and sorting', async () => {

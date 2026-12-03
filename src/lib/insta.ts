@@ -70,8 +70,13 @@ export interface Row {
   i_followed_date: string;
   last_interaction_date: string;
   score?: number;
-  reason?: string;
+  reasons?: Reason[];
 }
+
+/** Why a candidate scored what it did. `n` carries a number when the rule has one. */
+export type ReasonCode = 'no-follow-back' | 'never-interacted' | 'barely-interacted' | 'last-interaction'
+  | 'followed-years' | 'request-pending' | 'story-hidden' | 'close-friend';
+export interface Reason { code: ReasonCode; n?: number }
 
 /* ── small helpers ──────────────────────────────────────────────── */
 
@@ -198,7 +203,8 @@ async function parseHtmlRels(ex: Export, basenameRe: string): Promise<RelMap> {
   return out;
 }
 
-export type Progress = (msg: string) => void;
+export type ProgressStep = 'followers' | 'likes' | 'comments' | 'messages';
+export type Progress = (step: ProgressStep, i?: number, n?: number) => void;
 
 /** What *you* did towards other accounts: likes, comments, story likes, DMs. */
 async function parseEngagement(ex: Export, known: Set<string>, progress: Progress): Promise<Map<string, Engagement>> {
@@ -212,7 +218,7 @@ async function parseEngagement(ex: Export, known: Set<string>, progress: Progres
     e.last = Math.max(e.last, ts || 0);
   };
 
-  progress('Reading likes…');
+  progress('likes');
   for (const [pattern, kind] of [
     ['liked_posts\\.json', 'likes'],
     ['liked_comments\\.json', 'likes'],
@@ -230,7 +236,7 @@ async function parseEngagement(ex: Export, known: Set<string>, progress: Progres
     }
   }
 
-  progress('Reading comments…');
+  progress('comments');
   for (const obj of await ex.loadAll('(post_comments(_\\d+)?|reels_comments)\\.json')) {
     for (const entry of entryList(obj)) {
       if (!entry || typeof entry !== 'object') continue;
@@ -249,7 +255,7 @@ async function parseEngagement(ex: Export, known: Set<string>, progress: Progres
   const threads = ex.findPath('messages/inbox/[^/]+/message_\\d+\\.json$');
   let i = 0;
   for (const member of threads) {
-    if (++i % 25 === 0) progress(`Reading messages… ${i} / ${threads.length}`);
+    if (++i % 25 === 0) progress('messages', i, threads.length);
     const parts = member.split('/');
     const folder = parts[parts.length - 2];
     const user = resolve(folder.replace(/_\d+$/, ''));
@@ -276,11 +282,15 @@ async function parseUsername(ex: Export): Promise<string | null> {
   return null;
 }
 
-export class ExportError extends Error {}
+export type ExportErrorCode = 'no-follow-files' | 'nothing-readable';
+export class ExportError extends Error {
+  readonly code: ExportErrorCode;
+  constructor(code: ExportErrorCode) { super(code); this.code = code; }
+}
 
 export async function buildGraph(src: Source, progress: Progress = () => {}): Promise<Graph> {
   const ex = new Export(src);
-  progress('Reading followers…');
+  progress('followers');
   let followers = parseRels(await ex.loadAll('followers(_\\d+)?\\.json'));
   let following = parseRels(await ex.loadAll('following\\.json'));
   let kind: Graph['kind'] = 'json';
@@ -290,11 +300,7 @@ export async function buildGraph(src: Source, progress: Progress = () => {}): Pr
     kind = 'html';
   }
   if (!followers.size && !following.size) {
-    throw new ExportError(
-      src.members.length
-        ? 'No followers/following files found in what you dropped. Make sure the export includes "Followers and following" and was made in JSON format.'
-        : 'Nothing readable in what you dropped. Drop the .zip file Instagram gave you (or its unzipped folder).',
-    );
+    throw new ExportError(src.members.length ? 'no-follow-files' : 'nothing-readable');
   }
   const known = new Set([...followers.keys(), ...following.keys()]);
   const rels = async (re: string) => parseRels(await ex.loadAll(re));
@@ -323,21 +329,24 @@ export const mutuals = (g: Graph) => new Set([...g.followers.keys()].filter((u) 
 export const fans = (g: Graph) => new Set([...g.followers.keys()].filter((u) => !g.following.has(u)));
 export const nonFollowers = (g: Graph) => new Set([...g.following.keys()].filter((u) => !g.followers.has(u)));
 
-export const GROUPS: Record<string, { label: string; title: string; select: (g: Graph, notes: Notes) => Set<string> }> = {
-  'non-followers': { label: "Don't follow back", title: "You follow them, they don't follow you back", select: nonFollowers },
-  fans: { label: 'Fans', title: "They follow you, you don't follow back", select: fans },
-  mutuals: { label: 'Mutuals', title: 'You follow each other', select: mutuals },
-  followers: { label: 'Followers', title: 'Everyone who follows you', select: (g) => keys(g.followers) },
-  following: { label: 'Following', title: 'Everyone you follow', select: (g) => keys(g.following) },
-  pending: { label: 'Pending requests', title: 'Follow requests you sent, still unanswered', select: (g) => keys(g.pending_sent) },
-  requests: { label: 'Requests to you', title: 'Follow requests you received', select: (g) => keys(g.requests_received) },
-  'close-friends': { label: 'Close friends', title: 'Your close friends list', select: (g) => keys(g.close_friends) },
-  'hidden-story': { label: 'Story hidden from', title: 'People you hide your story from', select: (g) => keys(g.hidden_story) },
-  unfollowed: { label: 'Recently unfollowed', title: 'Accounts you recently unfollowed', select: (g) => keys(g.recently_unfollowed) },
-  blocked: { label: 'Blocked', title: 'Accounts you blocked', select: (g) => keys(g.blocked) },
-  restricted: { label: 'Restricted', title: 'Accounts you restricted', select: (g) => keys(g.restricted) },
-  everyone: { label: 'Everyone', title: 'Every account in the export', select: (g) => new Set([...g.followers.keys(), ...g.following.keys()]) },
-  marked: { label: 'Marked by me', title: 'Accounts you marked while cleaning', select: (_g, notes) => new Set(Object.keys(notes)) },
+export type GroupKey = 'non-followers' | 'fans' | 'mutuals' | 'followers' | 'following' | 'pending' | 'requests'
+  | 'close-friends' | 'hidden-story' | 'unfollowed' | 'blocked' | 'restricted' | 'everyone' | 'marked';
+
+export const GROUPS: Record<GroupKey, (g: Graph, notes: Notes) => Set<string>> = {
+  'non-followers': nonFollowers,
+  fans,
+  mutuals,
+  followers: (g) => keys(g.followers),
+  following: (g) => keys(g.following),
+  pending: (g) => keys(g.pending_sent),
+  requests: (g) => keys(g.requests_received),
+  'close-friends': (g) => keys(g.close_friends),
+  'hidden-story': (g) => keys(g.hidden_story),
+  unfollowed: (g) => keys(g.recently_unfollowed),
+  blocked: (g) => keys(g.blocked),
+  restricted: (g) => keys(g.restricted),
+  everyone: (g) => new Set([...g.followers.keys(), ...g.following.keys()]),
+  marked: (_g, notes) => new Set(Object.keys(notes)),
 };
 
 /* ── rows ───────────────────────────────────────────────────────── */
@@ -379,10 +388,11 @@ export function buildRow(g: Graph, notes: Notes, user: string): Row {
   };
 }
 
-export function flagsFor(g: Graph, user: string): string[] {
+export type FlagCode = 'close-friend' | 'blocked' | 'restricted' | 'story-hidden' | 'pending' | 'recently-unfollowed';
+export function flagsFor(g: Graph, user: string): FlagCode[] {
   return ([
-    ['close friend', g.close_friends], ['blocked', g.blocked], ['restricted', g.restricted],
-    ['story hidden', g.hidden_story], ['pending request', g.pending_sent], ['recently unfollowed', g.recently_unfollowed],
+    ['close-friend', g.close_friends], ['blocked', g.blocked], ['restricted', g.restricted],
+    ['story-hidden', g.hidden_story], ['pending', g.pending_sent], ['recently-unfollowed', g.recently_unfollowed],
   ] as const).filter(([, m]) => m.has(user)).map(([n]) => n);
 }
 
@@ -392,22 +402,22 @@ export function cleanupRows(g: Graph, notes: Notes): Row[] {
   for (const user of g.following.keys()) {
     const r = buildRow(g, notes, user);
     let score = 0;
-    const why: string[] = [];
-    if (!r.follows_you) { score += 40; why.push('no follow-back'); }
+    const why: Reason[] = [];
+    if (!r.follows_you) { score += 40; why.push({ code: 'no-follow-back' }); }
     if (g.kind === 'json') {
-      if (r.engagement === 0) { score += 40; why.push('never interacted'); }
-      else if (r.engagement < 3) { score += 20; why.push(`barely interacted (${r.engagement}x)`); }
+      if (r.engagement === 0) { score += 40; why.push({ code: 'never-interacted' }); }
+      else if (r.engagement < 3) { score += 20; why.push({ code: 'barely-interacted', n: r.engagement }); }
     }
     const d = daysAgo(r.last_interaction, g.now);
-    if (r.engagement && d !== null && d > 180) { score += 15; why.push(`last interaction ${d}d ago`); }
+    if (r.engagement && d !== null && d > 180) { score += 15; why.push({ code: 'last-interaction', n: d }); }
     const fd = daysAgo(r.i_followed, g.now);
-    if (fd !== null && fd > 365) { score += 10; why.push(`followed ${Math.floor(fd / 365)}y ago`); }
-    if (g.pending_sent.has(user)) { score += 10; why.push('request never accepted'); }
-    if (g.hidden_story.has(user)) { score += 10; why.push('you hide your story from them'); }
-    if (r.close_friend) { score -= 60; why.push('close friend'); }
+    if (fd !== null && fd > 365) { score += 10; why.push({ code: 'followed-years', n: Math.floor(fd / 365) }); }
+    if (g.pending_sent.has(user)) { score += 10; why.push({ code: 'request-pending' }); }
+    if (g.hidden_story.has(user)) { score += 10; why.push({ code: 'story-hidden' }); }
+    if (r.close_friend) { score -= 60; why.push({ code: 'close-friend' }); }
     if (r.mutual) score -= 10;
     r.score = Math.max(0, Math.min(100, score));
-    r.reason = why.join(', ') || '-';
+    r.reasons = why;
     rows.push(r);
   }
   return rows;
@@ -415,9 +425,9 @@ export function cleanupRows(g: Graph, notes: Notes): Row[] {
 
 export function selectRows(g: Graph, notes: Notes, group: string, minScore = 0): Row[] {
   if (group === 'cleanup') return cleanupRows(g, notes).filter((r) => (r.score ?? 0) >= minScore);
-  const def = GROUPS[group];
-  if (!def) return [];
-  return [...def.select(g, notes)].map((u) => buildRow(g, notes, u));
+  const select = GROUPS[group as GroupKey];
+  if (!select) return [];
+  return [...select(g, notes)].map((u) => buildRow(g, notes, u));
 }
 
 /* ── filters ────────────────────────────────────────────────────── */
@@ -459,18 +469,19 @@ export function parseWhen(value: string, now: number): number | null {
   return Number.isFinite(t) ? Math.floor(t / 1000) : null;
 }
 
-export interface FilterResult { rows: Row[]; problems: string[] }
+export interface FilterProblem { code: 'bad-date'; value: string }
+export interface FilterResult { rows: Row[]; problems: FilterProblem[] }
 
 export function applyFilters(input: Row[], f: Filters, now: number): FilterResult {
   let rows = input;
-  const problems: string[] = [];
+  const problems: FilterProblem[] = [];
   const field = f.date_field || 'i_followed';
 
   if (f.since || f.until) {
     const lo = f.since ? parseWhen(f.since, now) : 0;
     const hi = f.until ? parseWhen(f.until, now) : Infinity;
-    if (lo === null) problems.push(`Can't read the date "${f.since}" (try 2026-01-31 or 3m).`);
-    if (hi === null) problems.push(`Can't read the date "${f.until}" (try 2026-06-01 or 7d).`);
+    if (lo === null) problems.push({ code: 'bad-date', value: f.since! });
+    if (hi === null) problems.push({ code: 'bad-date', value: f.until! });
     if (lo !== null && hi !== null) rows = rows.filter((r) => r[field] && lo <= r[field] && r[field] <= hi);
   }
   if (f.search) {
@@ -569,7 +580,7 @@ export function graphSummary(g: Graph) {
     oldest: oldest.map((r) => ({ username: r.username, date: tsDate(r.ts) })),
     top: top.map(([u, e]) => ({
       username: u, total: total(e),
-      relation: mut.has(u) ? 'mutual' : g.following.has(u) ? 'you follow' : 'not following',
+      relation: (mut.has(u) ? 'mutual' : g.following.has(u) ? 'you-follow' : 'not-following') as 'mutual' | 'you-follow' | 'not-following',
     })),
     timeline: monthlyTimeline(g),
   };
@@ -670,21 +681,16 @@ export function makeSnapshot(g: Graph, id = snapshotId()): Snapshot {
 export interface DiffSection {
   key: 'followers' | 'following';
   before: number; after: number; delta: number;
-  gained_label: string; lost_label: string;
   gained: string[]; lost: string[];
 }
 
 export function diffSnapshots(oldS: Pick<Snapshot, 'followers' | 'following'>, newS: Pick<Snapshot, 'followers' | 'following'>): DiffSection[] {
-  return ([
-    ['followers', 'New followers', 'Lost followers (unfollowed you)'],
-    ['following', 'You started following', 'You stopped following'],
-  ] as const).map(([key, gl, ll]) => {
+  return (['followers', 'following'] as const).map((key) => {
     const b = new Set(Object.keys(oldS[key]));
     const a = new Set(Object.keys(newS[key]));
     const sort = (xs: string[]) => xs.sort((x, y) => x.toLowerCase().localeCompare(y.toLowerCase()));
     return {
       key, before: b.size, after: a.size, delta: a.size - b.size,
-      gained_label: gl, lost_label: ll,
       gained: sort([...a].filter((u) => !b.has(u))),
       lost: sort([...b].filter((u) => !a.has(u))),
     };
@@ -693,16 +699,20 @@ export function diffSnapshots(oldS: Pick<Snapshot, 'followers' | 'following'>, n
 
 /* ── CSV ────────────────────────────────────────────────────────── */
 
-export function toCsv(rows: Row[]): string {
-  const cols: (keyof Row)[] = ['username', 'url', 'mutual', 'follows_you', 'you_follow', 'i_followed_date', 'they_followed_date',
+/** `reasonText` turns a candidate's reasons into words (in the page's language). */
+export function toCsv(rows: Row[], reasonText: (r: Reason[]) => string = (r) => r.map((x) => x.code).join(', ')): string {
+  type Col = keyof Row | 'reason';
+  const cols: Col[] = ['username', 'url', 'mutual', 'follows_you', 'you_follow', 'i_followed_date', 'they_followed_date',
     'engagement', 'likes', 'comments', 'story_likes', 'dms', 'last_interaction_date', 'close_friend',
     'their_followers', 'status', 'note', 'score', 'reason'];
-  const used = cols.filter((c) => c !== 'score' && c !== 'reason' || rows.some((r) => r[c] !== undefined));
+  const hasScore = rows.some((r) => r.score !== undefined);
+  const used = cols.filter((c) => (c !== 'score' && c !== 'reason') || hasScore);
+  const value = (r: Row, c: Col) => (c === 'reason' ? reasonText(r.reasons || []) : r[c]);
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? '' : String(v);
     // leading = + - @ would be treated as a formula by spreadsheet apps
     const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
     return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  return [used.join(','), ...rows.map((r) => used.map((c) => esc(r[c])).join(','))].join('\n');
+  return [used.join(','), ...rows.map((r) => used.map((c) => esc(value(r, c))).join(','))].join('\n');
 }

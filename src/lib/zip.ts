@@ -40,6 +40,12 @@ function u64(view: DataView, at: number): number {
 
 const utf8 = new TextDecoder('utf-8');
 
+export type ZipErrorCode = 'not-zip' | 'damaged' | 'encrypted' | 'unsupported';
+export class ZipError extends Error {
+  readonly code: ZipErrorCode;
+  constructor(code: ZipErrorCode, detail = '') { super(`${code}${detail ? `: ${detail}` : ''}`); this.code = code; }
+}
+
 export class ZipFile {
   readonly blob: Blob;
   readonly entries: Map<string, ZipEntry>;
@@ -60,7 +66,7 @@ export class ZipFile {
     for (let i = tail.byteLength - 22; i >= 0; i--) {
       if (tail.getUint32(i, true) === SIG_EOCD) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error('This file is not a valid .zip (or it is damaged / only partly downloaded).');
+    if (eocd < 0) throw new ZipError('not-zip');
 
     let count = tail.getUint16(eocd + 10, true);
     let cdSize = tail.getUint32(eocd + 12, true);
@@ -72,7 +78,7 @@ export class ZipFile {
       if (loc >= 0 && tail.getUint32(loc, true) === SIG_ZIP64_LOCATOR) {
         const z64Offset = u64(tail, loc + 8);
         const z64 = await bytes(blob, z64Offset, z64Offset + 56);
-        if (z64.getUint32(0, true) !== SIG_ZIP64_EOCD) throw new Error('Damaged ZIP64 archive.');
+        if (z64.getUint32(0, true) !== SIG_ZIP64_EOCD) throw new ZipError('damaged', 'zip64');
         count = u64(z64, 32);
         cdSize = u64(z64, 40);
         cdOffset = u64(z64, 48);
@@ -121,15 +127,15 @@ export class ZipFile {
   async read(name: string): Promise<Uint8Array> {
     const entry = this.entries.get(name);
     if (!entry) throw new Error(`not in zip: ${name}`);
-    if (entry.encrypted) throw new Error('Password-protected zips are not supported.');
+    if (entry.encrypted) throw new ZipError('encrypted');
 
     const local = await bytes(this.blob, entry.localHeaderOffset, entry.localHeaderOffset + 30);
-    if (local.getUint32(0, true) !== SIG_LOCAL) throw new Error(`Damaged zip entry: ${name}`);
+    if (local.getUint32(0, true) !== SIG_LOCAL) throw new ZipError('damaged', name);
     const dataStart = entry.localHeaderOffset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
     const raw = this.blob.slice(dataStart, dataStart + entry.compressedSize);
 
     if (entry.method === 0) return new Uint8Array(await raw.arrayBuffer());
-    if (entry.method !== 8) throw new Error(`Unsupported compression (method ${entry.method}) in ${name}`);
+    if (entry.method !== 8) throw new ZipError('unsupported', `method ${entry.method} in ${name}`);
     const stream = raw.stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
