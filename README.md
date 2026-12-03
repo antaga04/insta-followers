@@ -99,7 +99,7 @@ You can download both as files, and wipe both with **Forget everything** at the 
 - Contact Instagram or look up any account, so there's nothing that could get your account flagged
 - Follow or unfollow anyone. That's always your own click in the app
 
-**Dependencies at runtime:** React, Astro's small island loader, and [lucide-react](https://lucide.dev) icons (plain SVG). The Inter font is bundled with the site, so there are no font requests to Google or anyone else.
+**Dependencies at runtime:** React, Astro's small island loader, and [lucide-react](https://lucide.dev) icons (plain SVG). Text uses your device's system font, so the site never downloads a font.
 
 There is deliberately no big UI component kit. Most of them inject styles at runtime, which the strict Content-Security-Policy would block, and every extra dependency is more code to audit. The styling is one hand-written stylesheet, [`src/styles/global.css`](src/styles/global.css).
 

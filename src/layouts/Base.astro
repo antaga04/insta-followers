@@ -1,5 +1,4 @@
 ---
-import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { dicts, homePath, LANGS, type Lang } from '../i18n/index.ts';
 
@@ -16,8 +15,8 @@ const t = dicts[lang];
     <meta name="description" content={t.meta.description} />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {LANGS.map((l) => <link rel="alternate" hreflang={l} href={homePath(l)} />)}
     <meta property="og:title" content={t.meta.title} />

@@ -115,8 +115,8 @@ function Charts({ timeline }: { timeline: MonthBucket[] }) {
   const [tip, setTip] = useState<Tip>(null);
   return (
     <div className="charts" onMouseLeave={() => setTip(null)}>
-      <Chart title={t.overview.gained} k="gained" color="var(--series-1)" timeline={timeline} max={max} onTip={setTip} />
-      <Chart title={t.overview.followed} k="followed" color="var(--series-2)" timeline={timeline} max={max} onTip={setTip} />
+      <Chart title={t.overview.gained} k="gained" color="var(--chart-1)" timeline={timeline} max={max} onTip={setTip} />
+      <Chart title={t.overview.followed} k="followed" color="var(--chart-2)" timeline={timeline} max={max} onTip={setTip} />
       {tip && (
         <div className="tooltip" style={{ left: Math.min(tip.x + 14, window.innerWidth - 200), top: tip.y - 56 }}>
           <b>{tip.text}</b><br />{tip.sub}
