@@ -1,0 +1,27 @@
+---
+import '../styles/global.css';
+import { SITE_NAME } from '../config';
+
+interface Props { title?: string; description?: string }
+const {
+  title = `${SITE_NAME} — who doesn't follow you back on Instagram`,
+  description = "See who doesn't follow you back, who you never interact with, and who unfollowed you — from Instagram's own data export, analysed entirely in your browser. No login, no upload.",
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

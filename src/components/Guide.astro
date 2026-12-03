@@ -1,0 +1,203 @@
+---
+/**
+ * Step-by-step visual guide to getting the export from Instagram.
+ * The "phones" are simplified drawings made of plain HTML/CSS, not
+ * screenshots - menu names can differ slightly between app versions.
+ */
+type Item =
+  | { t: 'section'; text: string }
+  | { t: 'row'; text: string; hl?: boolean; sub?: string; icon?: string }
+  | { t: 'check'; text: string; on: boolean; tag?: string; hl?: boolean }
+  | { t: 'field'; label: string; value: string; hl?: boolean }
+  | { t: 'button'; text: string; hl?: boolean; ghost?: boolean }
+  | { t: 'profile' }
+  | { t: 'note'; text: string }
+  | { t: 'notify'; text: string };
+
+interface Step {
+  title: string;
+  body: string;
+  title2?: string;
+  screen: { title: string; back?: boolean; menu?: boolean; items: Item[] };
+}
+
+const steps: Step[] = [
+  {
+    title: 'Open the menu on your profile',
+    body: 'In the Instagram app, tap your profile picture in the bottom-right corner, then the <b>☰ menu</b> in the top-right corner.',
+    screen: { title: 'your_username', menu: true, items: [{ t: 'profile' }] },
+  },
+  {
+    title: 'Tap “Accounts Center”',
+    body: 'It’s near the top of <b>Settings and activity</b>.',
+    screen: {
+      title: 'Settings and activity', back: true,
+      items: [
+        { t: 'section', text: 'Your account' },
+        { t: 'row', text: 'Accounts Center', sub: 'Password, security, personal details', hl: true, icon: '◎' },
+        { t: 'section', text: 'How you use Instagram' },
+        { t: 'row', text: 'Saved', icon: '▢' },
+        { t: 'row', text: 'Archive', icon: '↺' },
+        { t: 'row', text: 'Your activity', icon: '◷' },
+      ],
+    },
+  },
+  {
+    title: 'Tap “Your information and permissions”',
+    body: 'You’ll find it under <b>Account settings</b>.',
+    screen: {
+      title: 'Accounts Center', back: true,
+      items: [
+        { t: 'section', text: 'Account settings' },
+        { t: 'row', text: 'Password and security' },
+        { t: 'row', text: 'Personal details' },
+        { t: 'row', text: 'Your information and permissions', hl: true },
+        { t: 'row', text: 'Ad preferences' },
+        { t: 'row', text: 'Payments' },
+      ],
+    },
+  },
+  {
+    title: 'Tap “Export your information”',
+    body: 'On older app versions this is called <b>Download your information</b>. Then tap <b>Create export</b>, pick your Instagram profile, and choose <b>Export to device</b>.',
+    screen: {
+      title: 'Your information and permissions', back: true,
+      items: [
+        { t: 'row', text: 'Export your information', hl: true },
+        { t: 'row', text: 'Access your information' },
+        { t: 'row', text: 'Transfer a copy of your information' },
+        { t: 'row', text: 'Search history' },
+        { t: 'row', text: 'Your activity off Meta technologies' },
+      ],
+    },
+  },
+  {
+    title: 'Choose only what’s needed',
+    body: 'Tap <b>Customize information</b>, clear everything, and tick <b>Followers and following</b>. Optionally add <b>Likes</b>, <b>Comments</b> and <b>Messages</b> to see who you actually interact with (messages make the file bigger and slower to arrive).',
+    screen: {
+      title: 'Customize information', back: true,
+      items: [
+        { t: 'section', text: 'Connections' },
+        { t: 'check', text: 'Followers and following', on: true, tag: 'required', hl: true },
+        { t: 'section', text: 'Your Instagram activity' },
+        { t: 'check', text: 'Likes', on: true, tag: 'optional' },
+        { t: 'check', text: 'Comments', on: true, tag: 'optional' },
+        { t: 'check', text: 'Messages', on: false, tag: 'optional' },
+        { t: 'check', text: 'Media', on: false },
+      ],
+    },
+  },
+  {
+    title: 'Pick “All time” and JSON, then start',
+    body: 'Set <b>Date range: All time</b> and — this one matters — <b>Format: JSON</b> (not HTML). Media quality doesn’t matter. Tap <b>Start export</b>.',
+    screen: {
+      title: 'Export to device', back: true,
+      items: [
+        { t: 'field', label: 'Customize information', value: '3 selected' },
+        { t: 'field', label: 'Date range', value: 'All time', hl: true },
+        { t: 'field', label: 'Format', value: 'JSON', hl: true },
+        { t: 'button', text: 'Start export' },
+      ],
+    },
+  },
+  {
+    title: 'Wait for it, then download the .zip',
+    body: 'Instagram notifies you (and emails you) when it’s ready — usually minutes to a few hours. Go back to <b>Export your information</b> and tap <b>Download</b>. You get a <b>.zip</b> file. Don’t unzip it; you don’t need to.',
+    screen: {
+      title: 'Export your information', back: true,
+      items: [
+        { t: 'notify', text: 'Your Instagram information is ready to download.' },
+        { t: 'section', text: 'Current activity' },
+        { t: 'row', text: 'Export to device', sub: 'Complete · available for 4 days' },
+        { t: 'button', text: 'Download', hl: true },
+      ],
+    },
+  },
+];
+---
+
+<ol class="guide">
+  {steps.map((s, i) => (
+    <li class="guide-step">
+      <div class="guide-text">
+        <span class="step-num">{i + 1}</span>
+        <h3>{s.title}</h3>
+        <p set:html={s.body} />
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="phone-notch" />
+        <div class="ph-top">
+          {s.screen.back ? <span class="ph-back">‹</span> : <span class="ph-back" />}
+          <span class="ph-title">{s.screen.title}</span>
+          {s.screen.menu ? <span class="ph-menu hl-ring">☰<span class="tap" /></span> : <span class="ph-back" />}
+        </div>
+        <div class="ph-body">
+          {s.screen.items.map((it) => {
+            switch (it.t) {
+              case 'section': return <div class="ph-section">{it.text}</div>;
+              case 'row': return (
+                <div class={`ph-row${it.hl ? ' hl' : ''}`}>
+                  {it.icon && <span class="ph-icon">{it.icon}</span>}
+                  <span class="ph-label">{it.text}{it.sub && <small>{it.sub}</small>}</span>
+                  <span class="ph-chev">›</span>
+                  {it.hl && <span class="tap" />}
+                </div>
+              );
+              case 'check': return (
+                <div class={`ph-row${it.hl ? ' hl' : ''}`}>
+                  <span class={`ph-box${it.on ? ' on' : ''}`}>{it.on ? '✓' : ''}</span>
+                  <span class="ph-label">{it.text}</span>
+                  {it.tag && <span class={`ph-tag ${it.tag}`}>{it.tag}</span>}
+                </div>
+              );
+              case 'field': return (
+                <div class={`ph-row${it.hl ? ' hl' : ''}`}>
+                  <span class="ph-label">{it.label}<small>{it.value}</small></span>
+                  <span class="ph-chev">›</span>
+                </div>
+              );
+              case 'button': return <div class={`ph-button${it.hl ? ' hl' : ''}`}>{it.text}{it.hl && <span class="tap" />}</div>;
+              case 'notify': return <div class="ph-notify"><b>●</b> {it.text}</div>;
+              case 'note': return <div class="ph-note">{it.text}</div>;
+              case 'profile': return (
+                <div class="ph-profile">
+                  <div class="ph-avatar" />
+                  <div class="ph-stats"><span><b>128</b>posts</span><span><b>412</b>followers</span><span><b>389</b>following</span></div>
+                  <div class="ph-line w60" /><div class="ph-line w40" />
+                  <div class="ph-grid">{Array.from({ length: 9 }, () => <span />)}</div>
+                </div>
+              );
+            }
+          })}
+        </div>
+      </div>
+    </li>
+  ))}
+  <li class="guide-step final">
+    <div class="guide-text">
+      <span class="step-num">8</span>
+      <h3>Drop the .zip on this page</h3>
+      <p>
+        Scroll back up and drop the file onto the box (or tap <b>Choose .zip file</b>). It’s opened right here in your browser —
+        on a phone, the file is usually in your <b>Downloads</b> or <b>Files</b> app.
+      </p>
+      <p><a class="button-link primary" href="#app">Go to the drop box ↑</a></p>
+    </div>
+    <div class="browser-mock" aria-hidden="true">
+      <div class="bm-bar"><i /><i /><i /><span>this page</span></div>
+      <div class="bm-body">
+        <div class="bm-drop">
+          <span class="bm-file">instagram-<br />your_username.zip</span>
+          <span class="bm-arrow">↓</span>
+          <span class="bm-target">Drop your Instagram .zip here</span>
+        </div>
+        <div class="bm-lock">🔒 never uploaded</div>
+      </div>
+    </div>
+  </li>
+</ol>
+
+<p class="guide-alt">
+  <b>On a computer instead?</b> Go to <b>accountscenter.instagram.com</b> → <b>Your information and permissions</b> →
+  <b>Export your information</b>, and follow steps 4–7. The menus are the same.
+</p>
