@@ -1,5 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react';
+import { FileArchive, FolderOpen, Lock, Sparkles, Upload } from 'lucide-react';
 import { fromDataTransfer, fromFileList, type PickedFile } from '../../lib/source.ts';
+import { useT } from './context.ts';
 
 interface Props {
   onFiles: (files: PickedFile[]) => void;
@@ -9,6 +11,7 @@ interface Props {
 }
 
 export default function DropZone({ onFiles, onDemo, busy, error }: Props) {
+  const { t } = useT();
   const [over, setOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const dirInput = useRef<HTMLInputElement>(null);
@@ -29,28 +32,27 @@ export default function DropZone({ onFiles, onDemo, busy, error }: Props) {
       {busy ? (
         <div className="dz-inner" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />
-          <strong>{busy}</strong>
-          <span className="hint">Reading on your device — nothing is being uploaded.</span>
+          <strong className="dz-title">{busy}</strong>
+          <span className="hint">{t.drop.busyNote}</span>
         </div>
       ) : (
         <div className="dz-inner">
-          <svg className="dz-icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M14 6h14l10 10v24a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M28 6v10h10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M24 34V22m-5 5 5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <strong className="dz-title">Drop your Instagram .zip here</strong>
-          <span className="hint">or the unzipped folder · multiple zip parts are fine</span>
+          <span className="dz-icon" aria-hidden="true"><Upload size={30} strokeWidth={2.2} /></span>
+          <strong className="dz-title">{t.drop.title}</strong>
+          <span className="hint">{t.drop.sub}</span>
           <div className="dz-buttons">
-            <button type="button" className="primary big" onClick={() => fileInput.current?.click()}>Choose .zip file</button>
-            <button type="button" className="big" onClick={() => dirInput.current?.click()}>Choose folder</button>
+            <button type="button" className="btn primary big" onClick={() => fileInput.current?.click()}>
+              <FileArchive size={18} aria-hidden="true" /> {t.drop.chooseZip}
+            </button>
+            <button type="button" className="btn big" onClick={() => dirInput.current?.click()}>
+              <FolderOpen size={18} aria-hidden="true" /> {t.drop.chooseFolder}
+            </button>
           </div>
-          <span className="dz-lock">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v7h-9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-            Opened in this tab only. Your file is never uploaded.
-          </span>
-          {error && <p className="err dz-error" role="alert">{error}</p>}
-          <button type="button" className="linklike" onClick={onDemo}>No file yet? Try it with sample data →</button>
+          <span className="dz-lock"><Lock size={14} aria-hidden="true" /> {t.drop.lock}</span>
+          {error && <p className="dz-error" role="alert">{error}</p>}
+          <button type="button" className="btn ghost demo-btn" onClick={onDemo}>
+            <Sparkles size={16} aria-hidden="true" /> {t.drop.demo}
+          </button>
         </div>
       )}
       <input

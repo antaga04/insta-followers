@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { useApp } from './context.ts';
+import { GitCompareArrows, LayoutDashboard, List, Lock, Search, Target, UserMinus, X, Info } from 'lucide-react';
+import { useApp, useT } from './context.ts';
+import { LangSwitch, Rich, ThemeSwitch } from './bits.tsx';
 import Overview from './Overview.tsx';
 import RowsView from './RowsView.tsx';
 import Cleaning from './Cleaning.tsx';
@@ -7,11 +9,11 @@ import Compare from './Compare.tsx';
 import WhoDialog from './WhoDialog.tsx';
 
 const TABS = [
-  ['overview', 'Overview'],
-  ['browse', 'Browse'],
-  ['cleanup', 'Candidates'],
-  ['clean', 'Cleaning'],
-  ['compare', 'Compare'],
+  ['overview', LayoutDashboard],
+  ['browse', List],
+  ['clean', UserMinus],
+  ['cleanup', Target],
+  ['compare', GitCompareArrows],
 ] as const;
 
 interface Props {
@@ -28,50 +30,55 @@ interface Props {
 
 export default function Explorer(p: Props) {
   const { graph, openWho, storageError } = useApp();
+  const { t, lang, setLang } = useT();
   const [jump, setJump] = useState('');
+
+  const tabs = (cls: string) => (
+    <nav className={cls} aria-label="Sections">
+      {TABS.map(([k, Icon]) => (
+        <button key={k} type="button" className={p.tab === k ? 'active' : ''} aria-current={p.tab === k ? 'page' : undefined} onClick={() => p.setTab(k)}>
+          <Icon size={17} aria-hidden="true" />
+          <span>{t.app.tabs[k]}</span>
+        </button>
+      ))}
+    </nav>
+  );
 
   return (
     <div className="explorer">
       <header className="topbar">
         <div className="brand">
-          <span className="dot" aria-hidden="true" />
+          <img src="/favicon.svg" alt="" width="30" height="30" />
           <div>
-            <strong>{graph.me ? `@${graph.me}` : 'Your Instagram'}</strong>
+            <strong>{graph.me ? `@${graph.me}` : t.app.yourInstagram}</strong>
             <small title={p.label}>{p.label}</small>
           </div>
         </div>
-        <nav className="tabs" aria-label="Sections">
-          {TABS.map(([k, label]) => (
-            <button key={k} type="button" className={p.tab === k ? 'active' : ''} aria-current={p.tab === k ? 'page' : undefined} onClick={() => p.setTab(k)}>
-              {label}
-            </button>
-          ))}
-        </nav>
+        {tabs('tabs')}
         <div className="topbar-actions">
-          <input
-            className="jump" type="search" placeholder="Look up @username…" autoComplete="off" value={jump}
-            aria-label="Look up an account"
-            onChange={(e) => setJump(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && jump.trim()) openWho(jump.trim()); }}
-          />
-          <button type="button" className="ghost" onClick={p.onClose} title="Close this data. Nothing is kept except your own marks and snapshots.">
-            Close
+          <label className="jump">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search" placeholder={t.app.lookup} autoComplete="off" value={jump} aria-label={t.app.lookup}
+              onChange={(e) => setJump(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && jump.trim()) openWho(jump.trim()); }}
+            />
+          </label>
+          <ThemeSwitch labels={t.prefs} />
+          <LangSwitch lang={lang} onPick={setLang} label={t.prefs.language} />
+          <button type="button" className="btn ghost close-btn" onClick={p.onClose} title={t.app.closeTitle}>
+            <X size={16} aria-hidden="true" /><span>{t.app.close}</span>
           </button>
         </div>
       </header>
 
-      <div className="local-banner" role="note">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v7h-9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-        {p.demo
-          ? <span><b>Sample data.</b> These accounts are invented — load your own export to see yours.</span>
-          : <span>Everything below was worked out <b>in this browser tab</b>. Nothing was uploaded. Close the tab and your export is gone.</span>}
+      <div className={`local-banner${p.demo ? ' sample' : ''}`} role="note">
+        <Lock size={14} aria-hidden="true" />
+        <span><Rich text={p.demo ? t.app.bannerSample : t.app.bannerLocal} /></span>
       </div>
       {storageError && <div className="local-banner warn" role="alert">{storageError}</div>}
       {graph.kind === 'html' && (
-        <div className="local-banner info" role="note">
-          These are follower lists saved from the website, so there are only usernames — no follow dates and no likes,
-          comments or messages. For the full picture, use the official export.
-        </div>
+        <div className="local-banner info" role="note"><Info size={14} aria-hidden="true" /><span>{t.app.bannerHtml}</span></div>
       )}
 
       <main className="app-main">
@@ -82,6 +89,8 @@ export default function Explorer(p: Props) {
         <section hidden={p.tab !== 'clean'}><Cleaning /></section>
         <section hidden={p.tab !== 'compare'}><Compare /></section>
       </main>
+
+      {tabs('bottom-nav')}
 
       {p.who && <WhoDialog username={p.who} onClose={p.closeWho} />}
     </div>
