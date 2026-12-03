@@ -468,7 +468,7 @@ main.landing { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
 .table-actions { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: .5px solid var(--separator); color: var(--text-secondary); font-size: 13.5px; flex-wrap: wrap; }
 .table-actions .spacer { flex: 1; }
 .count-line strong { color: var(--text-primary); font-weight: 600; }
-.scroller { overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+.scroller { overflow-x: auto; } /* no height cap: tables grow with the page, which does the scrolling */
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 10px 16px; white-space: nowrap; }
 thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border-bottom: .5px solid var(--separator-strong); font-size: 12px; color: var(--text-secondary); font-weight: 500; user-select: none; }
@@ -565,7 +565,6 @@ dialog .btn { width: 100%; padding: 11px; }
 .backup-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 textarea { width: 100%; margin: 8px 0; font: 12.5px/1.6 var(--mono); resize: vertical; }
 .controls .table-view { margin-top: 12px; }
-.clean-rows { max-height: 74vh; overflow-y: auto; }
 .clean-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-bottom: .5px solid var(--separator); transition: background .2s, opacity .2s; }
 .clean-row:last-child { border-bottom: 0; }
 .clean-row:hover { background: var(--surface-2); }
@@ -683,7 +682,7 @@ textarea { width: 100%; margin: 8px 0; font: 12.5px/1.6 var(--mono); resize: ver
   .filters:not(.open) > .more { display: none; }
   .filters > .field.grow { flex: 1 1 0; }
 
-  .scroller { max-height: none; overflow: visible; }
+  .scroller { overflow: visible; }
   table.rows thead { display: none; }
   table.rows, table.rows tbody, table.rows tr, table.rows td { display: block; }
   table.rows tr { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 12px 16px; }
@@ -703,7 +702,6 @@ textarea { width: 100%; margin: 8px 0; font: 12.5px/1.6 var(--mono); resize: ver
   .tip.compact .tip-body { flex: 1 1 calc(100% - 50px); }
   .tip.compact .btn { margin-left: 30px; }
 
-  .clean-rows { max-height: none; }
   .clean-row { gap: 10px; padding: 14px; }
   .clean-fields, .clean-actions { flex: 1 1 100%; }
   .clean-fields .count-input { width: 38%; }
