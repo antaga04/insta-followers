@@ -1,0 +1,155 @@
+---
+import Base from '../layouts/Base.astro';
+import Guide from './Guide.astro';
+import App from './app/App.tsx';
+import HeaderPrefs from './HeaderPrefs.tsx';
+import { REPO_URL, SITE_NAME } from '../config';
+import { dicts, md, type Lang } from '../i18n/index.ts';
+import {
+  ArrowUp, Check, Code, Eye, GitCompareArrows, KeyRound, LayoutDashboard, List, Lock, MonitorSmartphone,
+  ShieldCheck, Sparkles, Target, UserMinus, WifiOff, X,
+} from 'lucide-react';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dicts[lang];
+const badgeIcons = [KeyRound, MonitorSmartphone, ShieldCheck, Code];
+const featureIcons = [LayoutDashboard, List, Target, UserMinus, GitCompareArrows];
+const verifyIcons = [WifiOff, Eye, ShieldCheck, Code];
+---
+<Base lang={lang}>
+  <a class="skip" href="#app">{t.nav.skip}</a>
+  <header class="site-header landing">
+    <a class="logo" href={lang === 'en' ? '/' : `/${lang}/`}><img src="/favicon.svg" alt="" width="30" height="30" />{SITE_NAME}</a>
+    <nav>
+      <a href="#how">{t.nav.how}</a>
+      <a href="#privacy">{t.nav.privacy}</a>
+      <a href="#faq">{t.nav.faq}</a>
+      <a href={REPO_URL} target="_blank" rel="noreferrer noopener">{t.nav.source}</a>
+    </nav>
+    <HeaderPrefs client:only="react" lang={lang}>
+      <div slot="fallback" class="prefs-placeholder" />
+    </HeaderPrefs>
+  </header>
+
+  <section class="hero landing">
+    <div class="hero-copy">
+      <span class="eyebrow"><Sparkles size={14} /> {t.hero.eyebrow}</span>
+      <h1>{t.hero.title}</h1>
+      <p class="lead">{t.hero.lead}</p>
+      <ul class="badges">
+        {t.hero.badges.map((b, i) => {
+          const Icon = badgeIcons[i];
+          return (
+            <li>
+              <Icon size={15} />
+              {i === 3 ? <a href={REPO_URL} target="_blank" rel="noreferrer noopener">{b}</a> : b}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+    <ol class="quick-steps">
+      {t.hero.steps.map((s, i) => (
+        <li><b>{i + 1}</b><span>{s}{i === 0 && <> <a href="#how">({t.hero.how})</a></>}</span></li>
+      ))}
+    </ol>
+  </section>
+
+  <div id="app" class="app-mount">
+    <App client:only="react" lang={lang}>
+      <div slot="fallback" class="dropzone">
+        <div class="dz-inner">
+          <div class="spinner" />
+          <strong class="dz-title">{t.drop.loading}</strong>
+          <noscript><p class="dz-error">{t.drop.noscript}</p></noscript>
+        </div>
+      </div>
+    </App>
+  </div>
+
+  <main class="landing">
+    <section id="how" class="block">
+      <h2>{t.guide.title}</h2>
+      <p class="block-lead">{t.guide.lead}</p>
+      <Guide lang={lang} />
+    </section>
+
+    <section id="privacy" class="block privacy">
+      <h2><Lock size={26} /> {t.privacy.title}</h2>
+      <div class="privacy-grid">
+        <div class="privacy-card">
+          <h3>{t.privacy.happens.title}</h3>
+          <ul class="ticks">{t.privacy.happens.items.map((x) => <li><Check size={14} class="mark-ok" /><span set:html={md(x)} /></li>)}</ul>
+        </div>
+        <div class="privacy-card">
+          <h3>{t.privacy.saved.title}</h3>
+          <ul class="ticks">
+            {t.privacy.saved.items.map((x) => <li><Check size={14} class="mark-ok" /><span set:html={md(x)} /></li>)}
+            <li>
+              <Check size={14} class="mark-ok" />
+              <span>
+                {t.privacy.saved.forgetLead}{' '}
+                <button type="button" class="linklike" id="forget" data-confirm={t.privacy.saved.forgetConfirm} data-done={t.privacy.saved.forgetDone}>{t.privacy.saved.forget}</button>
+                <span id="forget-out" class="hint" role="status"></span>
+              </span>
+            </li>
+          </ul>
+        </div>
+        <div class="privacy-card">
+          <h3>{t.privacy.never.title}</h3>
+          <ul class="ticks crosses">{t.privacy.never.items.map((x) => <li><X size={14} class="mark-no" /><span set:html={md(x)} /></li>)}</ul>
+        </div>
+      </div>
+
+      <div class="verify">
+        <h3>{t.privacy.verify.title}</h3>
+        <ol>
+          {t.privacy.verify.items.map((x, i) => {
+            const Icon = verifyIcons[i];
+            return <li><span class="verify-icon"><Icon size={18} /></span><span set:html={md(x)} /></li>;
+          })}
+        </ol>
+        <p><a href={REPO_URL} target="_blank" rel="noreferrer noopener" class="btn"><Code size={16} /> {t.nav.source}</a></p>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>{t.features.title}</h2>
+      <div class="features">
+        {t.features.items.map(([title, body], i) => {
+          const Icon = featureIcons[i];
+          return <div class="feature"><span class="feature-icon"><Icon size={20} /></span><b>{title}</b><span>{body}</span></div>;
+        })}
+      </div>
+      <p class="center"><a class="btn" href="#app"><ArrowUp size={16} /> {t.features.cta}</a></p>
+    </section>
+
+    <section id="faq" class="block faq">
+      <h2>{t.faq.title}</h2>
+      {t.faq.items.map(([q, a]) => (
+        <details>
+          <summary>{q}</summary>
+          <p set:html={md(a)} />
+        </details>
+      ))}
+    </section>
+  </main>
+
+  <footer class="site-footer landing">
+    <p>{t.footer.disclaimer}</p>
+    <p><a href={REPO_URL} target="_blank" rel="noreferrer noopener">{t.nav.source}</a> · {t.footer.local}</p>
+  </footer>
+
+  <script>
+    import { forgetEverything } from '../lib/store.ts';
+    const btn = document.getElementById('forget');
+    btn?.addEventListener('click', () => {
+      if (!confirm(btn.dataset.confirm || '')) return;
+      forgetEverything();
+      document.documentElement.removeAttribute('data-theme');
+      const out = document.getElementById('forget-out');
+      if (out) out.textContent = btn.dataset.done || '';
+    });
+  </script>
+</Base>
